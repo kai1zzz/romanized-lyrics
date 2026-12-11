@@ -26,7 +26,7 @@ Ejemplos:
 
 Segundo plugin de esta tienda (`plugins/DJ`), **@kai1zzz/dj**: un DJ personal.
 
-- Botón **DJ Kai** en la barra del reproductor: al pulsarlo el DJ toma el control al momento y va poniendo sus elecciones justo después de la canción actual (si no suena nada, empieza con una de tus favoritas). Pulsa otra vez para devolverte tu cola.
+- Botón **DJ Kai** en la barra del reproductor: al pulsarlo el DJ toma el control al momento y va poniendo sus elecciones después de la canción actual y de las que tengas en «Tu cola de reproducción», y quedan en el Historial (si no suena nada, empieza con una de tus favoritas). Pulsa otra vez para devolverte tu cola.
 - Modo automático: cuando a la cola le quedan pocas canciones, añade al final canciones parecidas a la última de la cola, usando las *canciones similares* y la *radio de canción* de Tidal. No repite lo que ya sonó en la sesión.
 - Mientras DJ Kai está activado, presenta con voz las canciones que elige, bajando un poco la música mientras habla. Fuera de DJ Kai no habla nunca (tampoco al abrir Tidal).
 - Voz de Windows o de Azure AI Speech (voces neuronales, con tu clave).

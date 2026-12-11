@@ -6,7 +6,7 @@ import { artistBio, favoriteTracks, recommendations } from "./api";
 import { debugLog } from "./debug.native";
 import { wikipediaFacts } from "./facts.native";
 import { mountButton } from "./button";
-import { autoFillCount, createWatchdog } from "./logic";
+import { autoFillCount, createWatchdog, djSlot, planMoves } from "./logic";
 import { DJ_INTRO, greeting, timeContext, type TrackInfo, trackIntro } from "./lines";
 import { settings } from "./Settings";
 import { isAvoidedArtist, isSkippedTrack, recordSkip } from "./skips";
@@ -44,12 +44,10 @@ const djPicks = new Map<string, TrackInfo>();
 /** Everything played this session, so the DJ doesn't repeat itself */
 const history = new Set<string>();
 
-/** How many DJ picks are lined up right after the current track */
-const djPicksAhead = () => {
+/** Where the DJ's next songs go, and how many are already lined up */
+const nextSlot = () => {
 	const q = PlayState.playQueue;
-	let n = 0;
-	for (let i = q.currentIndex + 1; i < q.elements.length && djPicks.has(String(q.elements[i].mediaItemId)); i++) n++;
-	return n;
+	return djSlot(q.elements, q.currentIndex, (id) => djPicks.has(id));
 };
 
 /** Up to `count` playable tracks similar to `seed` that haven't played and aren't queued */
@@ -176,8 +174,9 @@ const introFor = async (item: MediaItem, previous?: TrackInfo): Promise<string> 
  * insert, on the local queue by rebuilding the element list. If they don't land in the queue within a few seconds
  * (Tidal changed something), fall back to the regular "play next" / "add to queue".
  */
-const addToQueue = (picks: MediaItem[], afterIndex: number, fallback: "next" | "last", offset = 0) => {
+const addToQueue = (picks: MediaItem[], afterIndex: number, fallback: "next" | "last") => {
 	const ids = picks.map((p) => (/^\d+$/.test(String(p.id)) ? Number(p.id) : p.id));
+	const offset = Math.max(0, afterIndex - PlayState.playQueue.currentIndex);
 	const regular = () =>
 		fallback === "next"
 			? redux.actions["playQueue/ADD_NEXT"]({ context: { type: "UNKNOWN" }, mediaItemIds: ids, offset })
@@ -207,11 +206,7 @@ const addToQueue = (picks: MediaItem[], afterIndex: number, fallback: "next" | "
 				uid: `pq__kaidj${stamp}__${q.uniqueIdCounter + 1 + k}`,
 			}));
 			appendElements({ elements: inserted });
-			inserted.forEach((el, k) => {
-				const from = PlayState.playQueue.elements.findIndex((e: redux.PlayQueueElement) => e.uid === el.uid);
-				const to = afterIndex + 1 + k;
-				if (from > -1 && from !== to) moveTrack({ fromIndex: from, toIndex: to });
-			});
+			for (const move of planMoves(q.elements, q.currentIndex, afterIndex, inserted.length)) moveTrack(move);
 			dbg({ ev: "method", method: "local-append-move" });
 		} else {
 			dbg({ ev: "regular", reason: "no cloud action / append+move / anchor" });
@@ -226,7 +221,8 @@ const addToQueue = (picks: MediaItem[], afterIndex: number, fallback: "next" | "
 		const elements = PlayState.playQueue.elements;
 		const landed = elements.filter((e: redux.PlayQueueElement) => ids.some((id) => String(id) === String(e.mediaItemId)));
 		dbg({ ev: "check", landed: landed.map((e: redux.PlayQueueElement) => ({ id: e.mediaItemId, priority: e.priority, ctx: e.context?.type })) });
-		if (landed.length === 0) {
+		// Only if it's still the same queue: if you put on something else meanwhile, they're not wanted there
+		if (landed.length === 0 && elements.some((e: redux.PlayQueueElement) => e.uid === anchor?.uid)) {
 			dbg({ ev: "regular", reason: "picks didn't reach the queue" });
 			trace.warn("DJ picks didn't reach the queue, using play next");
 			regular();
@@ -269,13 +265,14 @@ const doTopUp = async () => {
 	if (q.elements.length === 0) return; // nothing to follow on from (Tidal just opened, or the queue was cleared)
 
 	if (session) {
-		// DJ Kai session: the DJ's picks go right after the current track, ahead of the rest of the queue
-		const ahead = djPicksAhead();
+		// DJ Kai session: the DJ's picks go after the current track and the songs you queued, ahead of the rest
+		const { afterIndex, ahead } = nextSlot();
 		const missing = settings.ahead - ahead;
 		if (missing <= 0) return;
-		const picks = await findPicksFromSeeds([q.elements[q.currentIndex + ahead]?.mediaItemId, q.elements[q.currentIndex]?.mediaItemId], missing);
+		const picks = await findPicksFromSeeds([q.elements[afterIndex]?.mediaItemId, q.elements[q.currentIndex]?.mediaItemId], missing);
 		if (picks.length === 0 || !session) return;
-		addToQueue(picks, q.currentIndex + ahead, "next", ahead);
+		// The queue may have changed while choosing: look again at where they go
+		addToQueue(picks, nextSlot().afterIndex, "next");
 		return;
 	}
 
@@ -285,7 +282,7 @@ const doTopUp = async () => {
 	if (missing <= 0) return;
 	const picks = await findPicksFromSeeds([q.elements.at(-1)?.mediaItemId, q.elements[q.currentIndex]?.mediaItemId], missing);
 	if (picks.length === 0) return;
-	addToQueue(picks, q.elements.length - 1, "last");
+	addToQueue(picks, PlayState.playQueue.elements.length - 1, "last");
 };
 
 // ---------------------------------------------------------------------------
@@ -332,7 +329,8 @@ export const toggleSession = async () => {
 		PlayState.play(current.id);
 	} else if (settings.voice) {
 		const c = infoOf(current);
-		say(`${greeting()} ${DJ_INTRO} Después de ${c.title}, sigo yo con música parecida.`);
+		const after = nextSlot().userQueued > 0 ? "Cuando terminen las canciones de tu cola" : `Después de ${c.title}`;
+		say(`${greeting()} ${DJ_INTRO} ${after}, sigo yo con música parecida.`);
 	}
 	await topUp().catch(trace.err.withContext("topUp"));
 };
@@ -453,7 +451,7 @@ const tick = setInterval(() => {
 	// Every 15 s during a session, make sure the DJ's picks are lined up (in case a top-up failed or timed out)
 	if (session && ++ticksSinceTopUp >= 15) {
 		ticksSinceTopUp = 0;
-		if (djPicksAhead() < settings.ahead) topUp().catch(() => {});
+		if (nextSlot().ahead < settings.ahead) topUp().catch(() => {});
 	}
 	if (midPlan && !midPlan.done && midPlan.id === now.id && now.pos >= midPlan.at && PlayState.playing && session) {
 		midPlan.done = true;

@@ -11,6 +11,54 @@ export const autoFillCount = (queueLength: number, currentIndex: number, ahead: 
 	return Math.max(0, Math.min(ahead, ahead - upcoming));
 };
 
+type QueueItem = { mediaItemId: unknown; priority: string };
+
+/** Last song of "Tu cola de reproducción" (priority_keep) still to play, or -1 */
+const lastUserQueueIndex = (elements: QueueItem[], currentIndex: number): number => {
+	for (let i = elements.length - 1; i > currentIndex; i--) if (elements[i].priority === "priority_keep") return i;
+	return -1;
+};
+
+/**
+ * Where the DJ's next songs go: after the current track, after "Tu cola de reproducción" if it has songs, and after the
+ * DJ songs already lined up there. They can't go before your queue: Tidal would make them part of it, and it deletes
+ * those once played instead of keeping them in the history.
+ */
+export const djSlot = (elements: QueueItem[], currentIndex: number, isPick: (id: string) => boolean) => {
+	const pickAt = (i: number) => isPick(String(elements[i].mediaItemId));
+	const queueEnd = Math.max(currentIndex, lastUserQueueIndex(elements, currentIndex));
+	/** DJ songs still to play */
+	let ahead = 0;
+	/** Songs you queued yourself, which play first */
+	let userQueued = 0;
+	for (let i = currentIndex + 1; i <= queueEnd; i++) {
+		if (pickAt(i)) ahead++;
+		else if (elements[i].priority === "priority_keep") userQueued++;
+	}
+	let afterIndex = queueEnd;
+	while (afterIndex + 1 < elements.length && pickAt(afterIndex + 1)) {
+		afterIndex++;
+		ahead++;
+	}
+	return { afterIndex, ahead, userQueued };
+};
+
+/**
+ * Moves that take `count` songs just appended to the end of the queue to the place after `afterIndex`.
+ * `elements` is the queue before appending. Tidal turns a song moved right behind "Tu cola" into part of it, so in that
+ * case they're placed one further on, and the song left in between is moved behind them.
+ */
+export const planMoves = (elements: QueueItem[], currentIndex: number, afterIndex: number, count: number) => {
+	const moves: { fromIndex: number; toIndex: number }[] = [];
+	const length = elements.length;
+	if (afterIndex >= length - 1) return moves; // already in place
+	const behindUserQueue = afterIndex === lastUserQueueIndex(elements, currentIndex);
+	const target = afterIndex + (behindUserQueue ? 2 : 1);
+	for (let k = 0; k < count; k++) if (length + k !== target + k) moves.push({ fromIndex: length + k, toIndex: target + k });
+	if (behindUserQueue) moves.push({ fromIndex: afterIndex + 1, toIndex: target + count });
+	return moves;
+};
+
 const STALL_SECONDS = 12;
 const MAX_SKIPS_IN_A_ROW = 2;
 

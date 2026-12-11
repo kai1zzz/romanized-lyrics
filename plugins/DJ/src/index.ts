@@ -6,6 +6,7 @@ import { artistBio, favoriteTracks, recommendations } from "./api";
 import { debugLog } from "./debug.native";
 import { wikipediaFacts } from "./facts.native";
 import { mountButton } from "./button";
+import { autoFillCount, createWatchdog } from "./logic";
 import { DJ_INTRO, greeting, timeContext, type TrackInfo, trackIntro } from "./lines";
 import { settings } from "./Settings";
 import { isAvoidedArtist, isSkippedTrack, recordSkip } from "./skips";
@@ -42,11 +43,6 @@ const infoOf = (item: MediaItem): TrackInfo => {
 const djPicks = new Map<string, TrackInfo>();
 /** Everything played this session, so the DJ doesn't repeat itself */
 const history = new Set<string>();
-
-const upcoming = () => {
-	const q = PlayState.playQueue;
-	return q.elements.length - q.currentIndex - 1;
-};
 
 /** How many DJ picks are lined up right after the current track */
 const djPicksAhead = () => {
@@ -270,6 +266,7 @@ const topUp = () =>
 const doTopUp = async () => {
 	if (PlayState.repeatMode !== redux.RepeatMode.Off && !session) return; // queue loops anyway
 	const q = PlayState.playQueue;
+	if (q.elements.length === 0) return; // nothing to follow on from (Tidal just opened, or the queue was cleared)
 
 	if (session) {
 		// DJ Kai session: the DJ's picks go right after the current track, ahead of the rest of the queue
@@ -284,7 +281,7 @@ const doTopUp = async () => {
 
 	// Auto mode: only when the queue is about to run out, chaining from its last track
 	if (!settings.enabled) return;
-	const missing = settings.ahead - upcoming();
+	const missing = autoFillCount(q.elements.length, q.currentIndex, settings.ahead);
 	if (missing <= 0) return;
 	const picks = await findPicksFromSeeds([q.elements.at(-1)?.mediaItemId, q.elements[q.currentIndex]?.mediaItemId], missing);
 	if (picks.length === 0) return;
@@ -427,9 +424,9 @@ const curiousFact = async (item: MediaItem): Promise<string> => {
 	return fact;
 };
 
-/** Seconds the player has been "playing" without the position moving */
-let stalledSeconds = 0;
-let lastTickPos = -1;
+const watchdog = createWatchdog();
+/** The watchdog is skipping a stuck track: not a skip of yours, so there's nothing to learn from it */
+let watchdogSkipping = false;
 
 let ticksSinceTopUp = 0;
 
@@ -441,17 +438,17 @@ const tick = setInterval(() => {
 	// Watchdog: during a DJ Kai session, if Tidal says it's playing but the position doesn't move (a track that won't
 	// load, or one stuck at its end), skip to the next track. Never acts while you paused.
 	const q = PlayState.playQueue;
-	if (session && PlayState.playing) {
-		stalledSeconds = Math.abs(pos - lastTickPos) < 0.05 ? stalledSeconds + 1 : 0;
+	const action = watchdog.tick(pos, session && PlayState.playing, q.currentIndex < q.elements.length - 1);
+	if (action === "skip") {
 		// (No "play" nudge first: calling play while a track is still loading is what can leave it stuck)
-		if (stalledSeconds >= 12 && q.currentIndex < q.elements.length - 1) {
-			stalledSeconds = 0;
-			dbg({ ev: "watchdog-skip", id: now.id, pos });
-			PlayState.next();
-			PlayState.play();
-		}
-	} else stalledSeconds = 0;
-	lastTickPos = pos;
+		dbg({ ev: "watchdog-skip", id: now.id, pos });
+		watchdogSkipping = true;
+		PlayState.next();
+		PlayState.play();
+	} else if (action === "give-up") {
+		dbg({ ev: "watchdog-give-up", id: now.id, pos });
+		trace.msg.warn("Tidal no consigue reproducir estas canciones. DJ Kai deja de saltarlas para no gastar la cola.");
+	}
 
 	// Every 15 s during a session, make sure the DJ's picks are lined up (in case a top-up failed or timed out)
 	if (session && ++ticksSinceTopUp >= 15) {
@@ -480,12 +477,14 @@ MediaItem.onMediaTransition(unloads, async (item) => {
 		return;
 	}
 	lastTransition = { id, at: nowMs };
-	stalledSeconds = 0;
+	watchdog.newTrack();
+	const skippedByWatchdog = watchdogSkipping;
+	watchdogSkipping = false;
 	history.add(id);
 
 	// Did you skip the DJ's previous pick? (left it in the first 30 s / first half, well before the end)
 	const prev = now;
-	if (prev && prev.id !== id && djPicks.has(prev.id) && !ignoreNextSkip) {
+	if (prev && prev.id !== id && djPicks.has(prev.id) && !ignoreNextSkip && !skippedByWatchdog) {
 		const early = prev.pos < Math.min(30, prev.duration * 0.5);
 		const farFromEnd = prev.duration - prev.pos > 15;
 		if (early && farFromEnd) {
@@ -550,10 +549,11 @@ dbg({
 	queue: queueSnapshot(),
 });
 
-// On load: remember the current track and fill the queue if needed
+// On load: remember the current track, and fill the queue only if music is already playing (the plugin was reloaded).
+// When Tidal has just opened, leave the queue alone.
 const t = setTimeout(async () => {
 	const current = await MediaItem.fromPlaybackContext().catch(() => undefined);
 	if (current) history.add(String(current.id));
-	topUp().catch(trace.err.withContext("topUp"));
+	if (PlayState.playing) topUp().catch(trace.err.withContext("topUp"));
 }, 1000);
 unloads.add(() => clearTimeout(t));

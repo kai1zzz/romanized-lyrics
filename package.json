@@ -6,7 +6,7 @@
 		"watch": "concurrently \"pnpm:build --watch\" pnpm:serve",
 		"build": "rimraf ./dist && tsx esbuild.config.ts",
 		"serve": "http-server ./dist -p 3000 -s --cors -c-1",
-		"test": "tsx plugins/RomajiLyrics/test/romanize.test.ts",
+		"test": "tsx plugins/RomajiLyrics/test/romanize.test.ts && tsx plugins/DJ/test/logic.test.ts",
 		"typecheck": "tsc --noEmit -p ."
 	},
 	"devDependencies": {

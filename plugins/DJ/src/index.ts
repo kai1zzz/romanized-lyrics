@@ -539,6 +539,7 @@ mountButton(unloads, {
 	onClick: () => {
 		toggleSession().catch(trace.msg.err.withContext("DJ Kira"));
 	},
+	log: dbg,
 });
 
 dbg({

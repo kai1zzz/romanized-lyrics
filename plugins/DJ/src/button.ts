@@ -29,11 +29,12 @@ const CSS = `
 	border-radius: 999px !important;
 	background: var(--kai-bg, rgba(255, 255, 255, 0.08)) !important;
 	color: var(--kai-fg, rgba(255, 255, 255, 0.85)) !important;
-	font-family: inherit !important;
-	font-size: 13px !important;
-	font-weight: 600 !important;
+	font-family: var(--kai-font, inherit) !important;
+	font-size: var(--kai-size, 13px) !important;
+	font-weight: var(--kai-weight, 600) !important;
+	font-variation-settings: var(--kai-fvs, normal) !important;
 	line-height: 1 !important;
-	letter-spacing: 0.01em !important;
+	letter-spacing: var(--kai-ls, normal) !important;
 	white-space: nowrap !important;
 	overflow: visible !important;
 	cursor: pointer !important;
@@ -84,7 +85,49 @@ const matchNeighbour = (button: HTMLElement, anchor: Element) => {
 	if (cs.color) button.style.setProperty("--kai-fg", cs.color);
 };
 
-export const mountButton = (unloads: LunaUnloads, opts: { isOn: () => boolean; onClick: () => void; onChange: (cb: (on: boolean) => void) => () => void }) => {
+/**
+ * The song title in the player bar: the deepest element there whose text is the title Tidal gives the system's
+ * media controls. Its font is what the button copies, so both look the same.
+ */
+const findTrackTitle = (): HTMLElement | undefined => {
+	const title = navigator.mediaSession?.metadata?.title?.trim();
+	const player = document.querySelector('[data-test="footer-player"]');
+	if (!title || !player) return undefined;
+	let found: HTMLElement | undefined;
+	for (const el of player.querySelectorAll<HTMLElement>("span, a, div, p, h1, h2, h3, h4, h5, h6")) {
+		if (el.id === BUTTON_ID || el.closest(`#${BUTTON_ID}`)) continue;
+		if (el.textContent?.trim() === title) found = el; // later matches are deeper
+	}
+	return found;
+};
+
+type FontInfo = { family: string; weight: string; size: string; spacing: string };
+const fontOf = (el: Element): FontInfo => {
+	const cs = getComputedStyle(el);
+	return { family: cs.fontFamily, weight: cs.fontWeight, size: cs.fontSize, spacing: cs.letterSpacing };
+};
+
+/** Copy the song title's font onto the button. False while there's no title to copy from yet. */
+const matchTrackFont = (button: HTMLElement, log?: (entry: Record<string, unknown>) => void): boolean => {
+	const titleEl = findTrackTitle();
+	if (titleEl === undefined) return false;
+	const label = button.querySelector(".kai-label") ?? button;
+	const before = fontOf(label);
+	const cs = getComputedStyle(titleEl);
+	button.style.setProperty("--kai-font", cs.fontFamily);
+	button.style.setProperty("--kai-weight", cs.fontWeight);
+	button.style.setProperty("--kai-fvs", cs.fontVariationSettings || "normal");
+	button.style.setProperty("--kai-ls", cs.letterSpacing);
+	const px = parseFloat(cs.fontSize);
+	if (px >= 11 && px <= 16) button.style.setProperty("--kai-size", `${px}px`);
+	log?.({ ev: "button-font", title: fontOf(titleEl), before, after: fontOf(label) });
+	return true;
+};
+
+export const mountButton = (
+	unloads: LunaUnloads,
+	opts: { isOn: () => boolean; onClick: () => void; onChange: (cb: (on: boolean) => void) => () => void; log?: (entry: Record<string, unknown>) => void },
+) => {
 	new StyleTag("KaiDJButton", unloads, CSS);
 
 	const button = document.createElement("button");
@@ -106,7 +149,9 @@ export const mountButton = (unloads: LunaUnloads, opts: { isOn: () => boolean; o
 
 	// Keep the button in the player bar (Tidal re-renders it when switching views)
 	let floatingTimer: ReturnType<typeof setTimeout> | undefined;
+	let fontMatched = false;
 	const place = () => {
+		if (!fontMatched && button.isConnected) fontMatched = matchTrackFont(button, opts.log);
 		if (button.isConnected && !button.classList.contains("kai-floating")) return;
 		for (const selector of ANCHORS) {
 			const anchor = document.querySelector(selector);

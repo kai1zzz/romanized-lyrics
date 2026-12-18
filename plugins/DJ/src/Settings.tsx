@@ -27,6 +27,7 @@ export const settings = await ReactiveStore.getPluginStorage("KaiDJ", {
 	enabled: true,
 	ahead: 3,
 	voice: true,
+	listenerName: "",
 	engine: "windows" as VoiceEngine,
 	voiceName: "",
 	azureKey: "",
@@ -98,6 +99,7 @@ export const Settings = () => {
 	const [ahead, setAhead] = React.useState(settings.ahead);
 	const [voice, setVoice] = React.useState(settings.voice);
 	const [engine, setEngine] = React.useState<VoiceEngine>(settings.engine);
+	const [listenerName, setListenerName] = React.useState(settings.listenerName);
 	const [voiceName, setVoiceName] = React.useState(settings.voiceName);
 	const [azureKey, setAzureKey] = React.useState(settings.azureKey);
 	const [azureRegion, setAzureRegion] = React.useState(settings.azureRegion);
@@ -196,6 +198,12 @@ export const Settings = () => {
 				checked={voice}
 				onChange={(_: unknown, checked?: boolean) => setVoice((settings.voice = checked ?? false))}
 			/>
+			<LunaTextSetting
+				title="Tu nombre"
+				desc="Opcional. El DJ te saluda por tu nombre y, con los comentarios con IA, lo usa de vez en cuando."
+				value={listenerName}
+				onChange={(e: Change) => setListenerName((settings.listenerName = String(e.target.value)))}
+			/>
 			<LunaSelectSetting
 				title="Motor de voz"
 				desc="Windows: voces instaladas en el PC (gratis, más robóticas). Azure: voces neuronales de Microsoft (necesita tu clave; 500.000 caracteres al mes gratis)."
@@ -268,7 +276,7 @@ export const Settings = () => {
 				onTest={() => {
 					stopTest();
 					startTest("voice");
-					say(`${DJ_INTRO} Si te gustó esa, esta te va a encantar: Bohemian Rhapsody, de Queen.`).finally(() => endTest("voice"));
+					say(`${DJ_INTRO} Como te gustó esa, aquí va algo en la misma onda: Bohemian Rhapsody, de Queen.`).finally(() => endTest("voice"));
 				}}
 			/>
 

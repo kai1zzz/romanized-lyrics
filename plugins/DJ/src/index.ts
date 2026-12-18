@@ -142,7 +142,7 @@ const prefetchComment = (item: MediaItem, previous?: TrackInfo) => {
 	if (!aiReady() || !session) return;
 	const id = String(item.id);
 	if (aiComments.has(id)) return;
-	const p = aiIntro(settings.anthropicKey, settings.aiModel, infoOf(item), previous, { kind: "intro", time: timeContext() }).then((r) => r.text);
+	const p = aiIntro(settings.anthropicKey, settings.aiModel, infoOf(item), previous, { kind: "intro", time: timeContext(), listener: settings.listenerName.trim() || undefined }).then((r) => r.text);
 	p.catch(() => aiComments.delete(id)); // let a later attempt retry
 	aiComments.set(id, p);
 };
@@ -306,7 +306,7 @@ export const toggleSession = async () => {
 	if (session) {
 		setSession(false);
 		stopSpeaking();
-		if (settings.voice) say("Vale, te dejo con tu cola. ¡Hasta luego!");
+		if (settings.voice) say("Listo, te dejo con tu cola. ¡Nos escuchamos!");
 		return;
 	}
 	setSession(true);
@@ -324,13 +324,13 @@ export const toggleSession = async () => {
 		}
 		current = await MediaItem.fromId(id);
 		if (current === undefined) return setSession(false);
-		if (settings.voice) say(`${greeting()} ${DJ_INTRO} Empezamos con algo que te gusta.`);
+		if (settings.voice) say(`${greeting(settings.listenerName)} ${DJ_INTRO} Para arrancar, una que sé que te encanta.`);
 		ignoreNextSkip = true; // we're changing the track, not you
 		PlayState.play(current.id);
 	} else if (settings.voice) {
 		const c = infoOf(current);
 		const after = nextSlot().userQueued > 0 ? "Cuando terminen las canciones de tu cola" : `Después de ${c.title}`;
-		say(`${greeting()} ${DJ_INTRO} ${after}, sigo yo con música parecida.`);
+		say(`${greeting(settings.listenerName)} ${DJ_INTRO} ${after}, sigo yo con música en la misma onda.`);
 	}
 	await topUp().catch(trace.err.withContext("topUp"));
 };
@@ -527,7 +527,7 @@ export const onEnabledChange = async () => {
 export const testAiComment = async (onText: (text: string) => void, stillWanted: () => boolean) => {
 	const current = await MediaItem.fromPlaybackContext().catch(() => undefined);
 	const track: TrackInfo = current ? infoOf(current) : { title: "Bohemian Rhapsody", artist: "Queen", album: "A Night at the Opera", year: "1975" };
-	const result = await aiIntro(settings.anthropicKey, settings.aiModel, track, undefined, { time: timeContext() });
+	const result = await aiIntro(settings.anthropicKey, settings.aiModel, track, undefined, { time: timeContext(), listener: settings.listenerName.trim() || undefined });
 	onText(result.text); // show it while it's being read
 	if (stillWanted()) await say(result.text);
 	return result.text;

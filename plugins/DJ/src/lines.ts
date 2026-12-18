@@ -75,4 +75,4 @@ export const midComment = (t: TrackInfo) =>
 	]);
 
 /** How the DJ introduces itself */
-export const DJ_INTRO = "Soy Kai, tu DJ virtual personal.";
+export const DJ_INTRO = "Soy Kira, tu DJ virtual personal.";

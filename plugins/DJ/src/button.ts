@@ -1,4 +1,4 @@
-// "DJ Kai" button in Tidal's player bar, next to the play-queue button.
+// "DJ Kira" button in Tidal's player bar, next to the play-queue button.
 import { type LunaUnloads } from "@luna/core";
 import { StyleTag } from "@luna/lib";
 
@@ -90,7 +90,7 @@ export const mountButton = (unloads: LunaUnloads, opts: { isOn: () => boolean; o
 	const button = document.createElement("button");
 	button.id = BUTTON_ID;
 	button.type = "button";
-	button.innerHTML = `${ICON}<span class="kai-label">DJ Kai</span>`;
+	button.innerHTML = `${ICON}<span class="kai-label">DJ Kira</span>`;
 	button.addEventListener("click", (e) => {
 		e.stopPropagation();
 		opts.onClick();
@@ -98,7 +98,7 @@ export const mountButton = (unloads: LunaUnloads, opts: { isOn: () => boolean; o
 
 	const render = (on: boolean) => {
 		button.classList.toggle("kai-on", on);
-		button.title = on ? "DJ Kai está pinchando. Pulsa para parar." : "DJ Kai: deja que el DJ elija lo siguiente";
+		button.title = on ? "DJ Kira está poniendo música. Pulsa para parar." : "DJ Kira: deja que ella elija lo siguiente";
 		button.setAttribute("aria-pressed", String(on));
 	};
 	render(opts.isOn());

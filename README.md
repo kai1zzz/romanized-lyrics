@@ -24,15 +24,15 @@ Ejemplos:
 
 # DJ para TidaLuna
 
-Segundo plugin de esta tienda (`plugins/DJ`), **@kai1zzz/dj**: un DJ personal.
+Segundo plugin de esta tienda (`plugins/DJ`), **@kai1zzz/dj**: una DJ personal, DJ Kira.
 
-- Botón **DJ Kai** en la barra del reproductor: al pulsarlo el DJ toma el control al momento y va poniendo sus elecciones después de la canción actual y de las que tengas en «Tu cola de reproducción», y quedan en el Historial (si no suena nada, empieza con una de tus favoritas). Pulsa otra vez para devolverte tu cola.
+- Botón **DJ Kira** en la barra del reproductor: al pulsarlo la DJ toma el control al momento y va poniendo sus elecciones después de la canción actual y de las que tengas en «Tu cola de reproducción», y quedan en el Historial (si no suena nada, empieza con una de tus favoritas). Pulsa otra vez para devolverte tu cola.
 - Modo automático: cuando a la cola le quedan pocas canciones, añade al final canciones parecidas a la última de la cola, usando las *canciones similares* y la *radio de canción* de Tidal. No repite lo que ya sonó en la sesión.
-- Mientras DJ Kai está activado, presenta con voz las canciones que elige, bajando un poco la música mientras habla. Fuera de DJ Kai no habla nunca (tampoco al abrir Tidal).
+- Mientras DJ Kira está activada, presenta con voz las canciones que elige, bajando un poco la música mientras habla. Fuera de DJ Kira no habla nunca (tampoco al abrir Tidal).
 - Voz de Windows o de Azure AI Speech (voces neuronales, con tu clave).
 - Comentarios con IA opcionales: Claude (Opus 5.5, Sonnet 5.5 o Haiku 5.5, con tu clave de Anthropic) escribe cada presentación; se piden por adelantado para que estén listas al empezar la canción, y si fallan o tardan se usan las frases normales.
 - Habla como un amigo que te recomienda música: frases cortas, en español latino informal, contando por qué eligió cada canción.
-- Saluda según la hora del día («¡Hola, Ana! Buenas noches. Soy Kai, tu DJ virtual personal…»; el nombre es opcional, en «Tu nombre») y a veces menciona el momento del día en las presentaciones.
+- Saluda según la hora del día («¡Hola, Ana! Buenas noches. Soy Kira, tu DJ virtual personal…»; el nombre es opcional, en «Tu nombre») y a veces menciona el momento del día en las presentaciones.
 - Aprende de lo que saltas: si dejas una de sus canciones en los primeros 30 segundos, no te la vuelve a poner, y tras 2 saltos del mismo artista deja de elegirlo (botón «Olvidar canciones saltadas» para empezar de cero). Todo local, sin IA.
 - Datos curiosos a mitad de canción (opcional): cada N canciones cuenta un dato sobre la canción o el artista, sacado de Wikipedia y de la biografía de Tidal (Claude, con el mismo modelo de las presentaciones, solo elige y redacta, no inventa); si no hay nada interesante, no dice nada.
 - Ajustes: modo automático on/off, cuántas canciones mantener por delante, voz on/off, motor y voz, comentarios con IA, presentar todas las canciones, volumen de la música mientras habla.

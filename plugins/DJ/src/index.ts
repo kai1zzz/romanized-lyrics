@@ -265,7 +265,7 @@ const doTopUp = async () => {
 	if (q.elements.length === 0) return; // nothing to follow on from (Tidal just opened, or the queue was cleared)
 
 	if (session) {
-		// DJ Kai session: the DJ's picks go after the current track and the songs you queued, ahead of the rest
+		// DJ Kira session: the DJ's picks go after the current track and the songs you queued, ahead of the rest
 		const { afterIndex, ahead } = nextSlot();
 		const missing = settings.ahead - ahead;
 		if (missing <= 0) return;
@@ -286,7 +286,7 @@ const doTopUp = async () => {
 };
 
 // ---------------------------------------------------------------------------
-// DJ Kai session (the button in the player bar)
+// DJ Kira session (the button in the player bar)
 // ---------------------------------------------------------------------------
 
 /** While on, the DJ keeps its own picks lined up next, instead of waiting for the queue to end */
@@ -319,7 +319,7 @@ export const toggleSession = async () => {
 		const id = favs[Math.floor(Math.random() * Math.min(favs.length, 30))];
 		if (id === undefined) {
 			setSession(false);
-			trace.msg.warn("Pon una canción (o marca alguna como favorita) para que DJ Kai sepa por dónde empezar.");
+			trace.msg.warn("Pon una canción (o marca alguna como favorita) para que DJ Kira sepa por dónde empezar.");
 			return;
 		}
 		current = await MediaItem.fromId(id);
@@ -433,7 +433,7 @@ const tick = setInterval(() => {
 	const pos = PlayState.currentTime;
 	if (pos > 0) now.pos = pos;
 
-	// Watchdog: during a DJ Kai session, if Tidal says it's playing but the position doesn't move (a track that won't
+	// Watchdog: during a DJ Kira session, if Tidal says it's playing but the position doesn't move (a track that won't
 	// load, or one stuck at its end), skip to the next track. Never acts while you paused.
 	const q = PlayState.playQueue;
 	const action = watchdog.tick(pos, session && PlayState.playing, q.currentIndex < q.elements.length - 1);
@@ -445,7 +445,7 @@ const tick = setInterval(() => {
 		PlayState.play();
 	} else if (action === "give-up") {
 		dbg({ ev: "watchdog-give-up", id: now.id, pos });
-		trace.msg.warn("Tidal no consigue reproducir estas canciones. DJ Kai deja de saltarlas para no gastar la cola.");
+		trace.msg.warn("Tidal no consigue reproducir estas canciones. DJ Kira deja de saltarlas para no gastar la cola.");
 	}
 
 	// Every 15 s during a session, make sure the DJ's picks are lined up (in case a top-up failed or timed out)
@@ -502,7 +502,7 @@ MediaItem.onMediaTransition(unloads, async (item) => {
 	dbg({ ev: "transition", id, djPick: djPicks.has(id), session, queue: queueSnapshot() });
 
 	const seed = djPicks.get(id);
-	// The DJ only talks while DJ Kai is on (the button), never on its own when Tidal starts
+	// The DJ only talks while DJ Kira is on (the button), never on its own when Tidal starts
 	if (session && settings.voice && (seed !== undefined || settings.announceAll)) {
 		// The first time the DJ talks in a session it introduces itself
 		const intro = introduced ? "" : `${DJ_INTRO} `;
@@ -518,7 +518,7 @@ MediaItem.onMediaTransition(unloads, async (item) => {
 	topUp().catch(trace.err.withContext("topUp"));
 });
 
-/** Called from the settings when the auto-fill switch changes (silent: the DJ only talks with DJ Kai on) */
+/** Called from the settings when the auto-fill switch changes (silent: the DJ only talks with DJ Kira on) */
 export const onEnabledChange = async () => {
 	topUp().catch(trace.err.withContext("topUp"));
 };
@@ -537,7 +537,7 @@ mountButton(unloads, {
 	isOn: isSessionOn,
 	onChange: onSessionChange,
 	onClick: () => {
-		toggleSession().catch(trace.msg.err.withContext("DJ Kai"));
+		toggleSession().catch(trace.msg.err.withContext("DJ Kira"));
 	},
 });
 

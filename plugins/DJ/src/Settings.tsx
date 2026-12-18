@@ -32,7 +32,7 @@ export const settings = await ReactiveStore.getPluginStorage("KaiDJ", {
 	voiceName: "",
 	azureKey: "",
 	azureRegion: "",
-	azureVoice: "es-ES-AlvaroNeural",
+	azureVoice: "es-MX-DaliaNeural",
 	announceAll: false,
 	duckPercent: 35,
 	voicePercent: 100,
@@ -177,7 +177,7 @@ export const Settings = () => {
 			<TestButtonsStyle />
 			<LunaSwitchSetting
 				title="DJ activo"
-				desc="Cuando a la cola le quedan pocas canciones, el DJ añade al final canciones parecidas a lo que suena (canciones similares + radio de Tidal)."
+				desc="Cuando a la cola le quedan pocas canciones, la DJ añade al final canciones parecidas a lo que suena (canciones similares + radio de Tidal)."
 				checked={enabled}
 				onChange={(_: unknown, checked?: boolean) => {
 					setEnabled((settings.enabled = checked ?? false));
@@ -193,14 +193,14 @@ export const Settings = () => {
 				onNumber={(n: number) => setAhead((settings.ahead = n))}
 			/>
 			<LunaSwitchSetting
-				title="Voz del DJ"
-				desc="Presenta las canciones que elige el DJ, bajando un poco la música mientras habla."
+				title="Voz de la DJ"
+				desc="Presenta las canciones que elige la DJ, bajando un poco la música mientras habla."
 				checked={voice}
 				onChange={(_: unknown, checked?: boolean) => setVoice((settings.voice = checked ?? false))}
 			/>
 			<LunaTextSetting
 				title="Tu nombre"
-				desc="Opcional. El DJ te saluda por tu nombre y, con los comentarios con IA, lo usa de vez en cuando."
+				desc="Opcional. La DJ te saluda por tu nombre y, con los comentarios con IA, lo usa de vez en cuando."
 				value={listenerName}
 				onChange={(e: Change) => setListenerName((settings.listenerName = String(e.target.value)))}
 			/>
@@ -329,7 +329,7 @@ export const Settings = () => {
 
 			<LunaSwitchSetting
 				title="Datos curiosos a mitad de canción"
-				desc="De vez en cuando, a mitad de una canción (de más de 2 minutos), el DJ cuenta un dato curioso sobre la canción o el artista, sacado de Wikipedia y de la biografía de Tidal. Necesita los comentarios con IA y usa el mismo modelo. Si no encuentra nada interesante, no dice nada."
+				desc="De vez en cuando, a mitad de una canción (de más de 2 minutos), la DJ cuenta un dato curioso sobre la canción o el artista, sacado de Wikipedia y de la biografía de Tidal. Necesita los comentarios con IA y usa el mismo modelo. Si no encuentra nada interesante, no dice nada."
 				checked={midComments}
 				onChange={(_: unknown, checked?: boolean) => setMidComments((settings.midComments = checked ?? false))}
 			/>
@@ -345,7 +345,7 @@ export const Settings = () => {
 			)}
 			<LunaButtonSetting
 				title="Olvidar canciones saltadas"
-				desc={`El DJ aprende de lo que saltas: ${skips.tracks} canciones que no volverá a poner y ${skips.artists} artistas que evita. Esto lo borra.`}
+				desc={`La DJ aprende de lo que saltas: ${skips.tracks} canciones que no volverá a poner y ${skips.artists} artistas que evita. Esto lo borra.`}
 				onClick={() => {
 					forgetSkips();
 					setSkips(skipStats());
@@ -356,13 +356,13 @@ export const Settings = () => {
 
 			<LunaSwitchSetting
 				title="Presentar todas las canciones"
-				desc="Si está activado, la voz presenta también las canciones que no eligió el DJ."
+				desc="Si está activado, la voz presenta también las canciones que no eligió la DJ."
 				checked={announceAll}
 				onChange={(_: unknown, checked?: boolean) => setAnnounceAll((settings.announceAll = checked ?? false))}
 			/>
 			<LunaNumberSetting
 				title="Volumen de la voz (%)"
-				desc="La voz sigue el volumen de Tidal: si bajas la música, el DJ también habla más bajo. 100 = igual que la música; súbelo si la voz se oye floja, bájalo si se oye fuerte."
+				desc="La voz sigue el volumen de Tidal: si bajas la música, la DJ también habla más bajo. 100 = igual que la música; súbelo si la voz se oye floja, bájalo si se oye fuerte."
 				min={20}
 				max={200}
 				value={voicePercent}

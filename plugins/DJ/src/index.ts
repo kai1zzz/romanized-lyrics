@@ -278,7 +278,7 @@ const doTopUp = async () => {
 
 	// Auto mode: only when the queue is about to run out, chaining from its last track
 	if (!settings.enabled) return;
-	const missing = autoFillCount(q.elements.length, q.currentIndex, settings.ahead);
+	const missing = autoFillCount(q.elements.length, q.currentIndex, settings.ahead, PlayState.playing);
 	if (missing <= 0) return;
 	const picks = await findPicksFromSeeds([q.elements.at(-1)?.mediaItemId, q.elements[q.currentIndex]?.mediaItemId], missing);
 	if (picks.length === 0) return;
@@ -449,7 +449,8 @@ const tick = setInterval(() => {
 	}
 
 	// Every 15 s during a session, make sure the DJ's picks are lined up (in case a top-up failed or timed out)
-	if (session && ++ticksSinceTopUp >= 15) {
+	// (Also auto mode while you listen: the track change can arrive before Tidal reports it's playing)
+	if ((session || (settings.enabled && PlayState.playing)) && ++ticksSinceTopUp >= 15) {
 		ticksSinceTopUp = 0;
 		if (nextSlot().ahead < settings.ahead) topUp().catch(() => {});
 	}

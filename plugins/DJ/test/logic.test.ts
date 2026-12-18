@@ -9,12 +9,14 @@ const check = (name: string, got: unknown, expected: unknown) => {
 };
 
 console.log("--- DJ: cuántas canciones añadir");
-check("cola vacía al abrir Tidal", autoFillCount(0, 0, 3), 0);
-check("cola vacía con índice antiguo (9 de 0)", autoFillCount(0, 9, 3), 0);
-check("índice fuera de la cola", autoFillCount(2, 9, 3), 3);
-check("última canción", autoFillCount(1, 0, 3), 3);
-check("queda una por delante", autoFillCount(5, 3, 3), 2);
-check("quedan de sobra", autoFillCount(100, 2, 3), 0);
+check("cola vacía al abrir Tidal", autoFillCount(0, 0, 3, false), 0);
+check("cola vacía con índice antiguo (9 de 0)", autoFillCount(0, 9, 3, true), 0);
+check("al abrir Tidal con 1 canción, sin sonar (17 dic)", autoFillCount(1, 0, 3, false), 0);
+check("en pausa en la última canción", autoFillCount(5, 4, 3, false), 0);
+check("índice fuera de la cola", autoFillCount(2, 9, 3, true), 3);
+check("última canción sonando", autoFillCount(1, 0, 3, true), 3);
+check("queda una por delante", autoFillCount(5, 3, 3, true), 2);
+check("quedan de sobra", autoFillCount(100, 2, 3, true), 0);
 
 /** Runs the watchdog for `seconds`; a skip starts a new track. Returns what it did and when. */
 const run = (dog: ReturnType<typeof createWatchdog>, seconds: number, pos: (s: number) => number, playing = true, hasNext = true) => {

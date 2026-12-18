@@ -2,11 +2,12 @@
 
 /**
  * How many songs auto mode should add at the end of the queue.
- * None when the queue is empty: that's Tidal just opened (or the queue was cleared), not a queue running out. The
- * index can be left over from the previous session there (e.g. 9 of 0), which used to ask for `ahead + 10` songs.
+ * None unless music is playing: a short queue left over when Tidal opens isn't one running out while you listen.
+ * None when the queue is empty either: the index can be left over from the previous session there (e.g. 9 of 0),
+ * which used to ask for `ahead + 10` songs.
  */
-export const autoFillCount = (queueLength: number, currentIndex: number, ahead: number): number => {
-	if (queueLength === 0) return 0;
+export const autoFillCount = (queueLength: number, currentIndex: number, ahead: number, playing: boolean): number => {
+	if (!playing || queueLength === 0) return 0;
 	const upcoming = Math.max(0, queueLength - currentIndex - 1);
 	return Math.max(0, Math.min(ahead, ahead - upcoming));
 };

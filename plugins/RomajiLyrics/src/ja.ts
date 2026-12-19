@@ -48,12 +48,19 @@ const READING_OVERRIDES: [string, string][] = [
 	["彷徨え", "サマヨエ"],
 	["拗ら", "こじら"], // 拗らせる (the dictionary says ねじら)
 	["拗れ", "こじれ"],
+	["失く", "無く"], // 失くす/失くなる: same words, but only this spelling is in the dictionary
 	["愛して", "あいして"],
 	["愛し", "あいし"],
 	["愛す", "あいす"],
 	["愛さ", "あいさ"],
 	["愛せ", "あいせ"],
 ];
+
+/**
+ * 楽する "take it easy" (楽して, 楽した, 楽しちゃ, 楽しよう), which the dictionary takes for 楽しい "fun" (たのし).
+ * 楽しい/楽しく/楽しむ/楽しみ… keep going with other kana, and 音楽して has a kanji before.
+ */
+const RAKU_SURU = /(?<![㐀-䶿一-鿿])楽(?=し[てたちよ]|す[るれ])/g;
 
 const endsWithSokuon = (s: string) => /[っッ]$/.test(s);
 
@@ -117,6 +124,7 @@ export const romanizeJapanese = (tokenizer: Tokenizer<IpadicFeatures>, line: str
 
 	let text = numbersToKana(line.normalize("NFKC"));
 	for (const [kanji, kana] of READING_OVERRIDES) text = text.replaceAll(kanji, kana);
+	text = text.replace(RAKU_SURU, "ラク");
 	const tokens = tokenizer.tokenize(text);
 
 	// Group tokens into "words" so that suffixes/auxiliaries attach to their stem

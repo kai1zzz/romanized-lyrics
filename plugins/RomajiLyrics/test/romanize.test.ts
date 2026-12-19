@@ -48,6 +48,13 @@ check("japonés", (s) => romanizeJapanese(tokenizer, s, kanjiLookup), [
 	["1か8か0に変えるまで", "ichi ka hachi ka zero ni kaeru made"],
 	["2人で300回", "futari de sanbyaku kai"],
 	["I love you 24/7", "I love you 24/7"],
+	["4443で外れる炭酸水", "yon yon yon san de hazureru tansan sui"],
+	["ハングリー拗らせて吐きそうな人生", "hangurii kojirasete haki sou na jinsei"],
+	["拗れた恋", "kojireta koi"],
+	["拗ねる君", "suneru kimi"],
+	["1999年の夏", "senkyuuhyakukyuujuukyuu nen no natsu"],
+	["444回", "yonhyakuyonjuuyon kai"],
+	["2020の夜", "nisennijuu no yoru"],
 ]);
 
 check("coreano", romanizeKorean, [

@@ -24,6 +24,16 @@ const readNumber = (n: number): string => {
 /** Native counting for 〜つ (ひとつ, ふたつ…) */
 const TSU = ["", "ひと", "ふた", "みっ", "よっ", "いつ", "むっ", "なな", "やっ", "ここの"];
 
+/** What follows a real amount or date: 1999年, 777円, 444回… */
+const COUNTER = /[年月日時分秒回人個度番号円歳才本枚階倍点位世代万億千百キメセ%％]/;
+
+/**
+ * Numbers said digit by digit (4443 -> よん よん よん さん): very long ones, and those with the same digit three times
+ * in a row, unless they count something (444回) or look like a year (1999).
+ */
+const isSpelledOut = (digits: string, after: string) =>
+	digits.length > 4 || (/([1-9])\1\1/.test(digits) && !COUNTER.test(after) && !/^(19|20)\d\d$/.test(digits));
+
 const JAPANESE_CHAR = /[぀-ヿ㐀-䶿一-鿿]/;
 
 export const numbersToKana = (text: string): string =>
@@ -35,7 +45,8 @@ export const numbersToKana = (text: string): string =>
 		if (after === "つ" && n >= 1 && n <= 9) return TSU[n]; // 1つ -> ひと(つ)
 		if (after === "人" && n === 1) return "ひと"; // 1人 -> ひと(り), the 人 is read below
 		if (after === "人" && n === 2) return "ふた";
-		if (digits.length > 4) return toKatakana([...digits].map((d) => DIGITS[Number(d)]).join("")); // long numbers digit by digit
+		// One word per digit: yon yon yon san
+		if (isSpelledOut(digits, after)) return [...digits].map((d) => toKatakana(DIGITS[Number(d)])).join(" ");
 		return toKatakana(readNumber(n));
 	})
 		// 一人/二人 counters after the number was spelled out
